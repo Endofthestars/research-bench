@@ -2,7 +2,7 @@ services:
   remote-control:
     build: .
     # CI 会把镜像推到 GHCR;部署时也可以直接用现成镜像,把上面这行换成:
-    #   image: ghcr.io/<owner>/remote-control:latest
+    #   image: ghcr.io/<owner>/research-bench/remote-control:latest
     restart: unless-stopped
     env_file:
       - ./deploy/.env

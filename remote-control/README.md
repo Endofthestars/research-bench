@@ -150,12 +150,12 @@ docker compose up -d --build
 ## 用 GitHub Actions 自动构建镜像
 
 `.github/workflows/remote-control-docker.yml`:`remote-control/**` 有改动 push 到 `main` 时自动构建
-并推到 GHCR(`ghcr.io/<repo owner>/remote-control`),同时构建 `linux/amd64` 和 `linux/arm64`(不少便宜
+并推到 GHCR(`ghcr.io/<owner>/research-bench/remote-control`),同时构建 `linux/amd64` 和 `linux/arm64`(不少便宜
 的自建云服务器是 ARM 机型)。用 `GITHUB_TOKEN` 登录 GHCR,不需要额外配置 secrets。PR 只构建不推送。
 
 - `latest` 标签:每次 `main` 分支构建都会更新
 - 打 `remote-control-v1.2.3` 这样的 tag 会额外产出 `1.2.3` 标签,用于固定版本部署
-- 部署时把 `docker-compose.yml` 里的 `build: .` 换成 `image: ghcr.io/<owner>/remote-control:latest`
+- 部署时把 `docker-compose.yml` 里的 `build: .` 换成 `image: ghcr.io/<owner>/research-bench/remote-control:latest`
   (或具体版本号),就不用在服务器上本地构建了
 
 ## 环境变量

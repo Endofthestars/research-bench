@@ -45,7 +45,9 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository_owner }}/remote-control
+          # 用仓库限定路径,避免与 owner 名下已存在的同名 package 权限冲突
+          # (裸名 ghcr.io/<owner>/remote-control 曾持续 403:该包不属于本仓库,GITHUB_TOKEN 无写权限)
+          images: ghcr.io/${{ github.repository }}/remote-control
           tags: |
             type=ref,event=branch
             type=sha,prefix=,format=short
