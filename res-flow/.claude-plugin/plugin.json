@@ -1,7 +1,7 @@
 {
   "name": "rf",
-  "version": "0.1.1",
-  "description": "research-bench 的Research Flow Claude Code 插件,负责架构分析、假设形成、方向管理、查新审计与结果解读;可与Experiment Flow插件 ef 配合使用。",
+  "version": "0.2.0",
+  "description": "research-bench 的Research Flow Claude Code 插件,负责架构分析、方向导入与管理、结果审计;方向发现由外部插件 PaperCompass(hotspot-to-rq)承担,经 import-direction 桥接落档;可与Experiment Flow插件 ef 配合使用。",
   "author": {
     "name": "miyaki"
   },

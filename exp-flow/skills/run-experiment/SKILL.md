@@ -32,7 +32,7 @@ description: 按执行档案(exec-profile)执行训练实验，包含 baseline �
    1. 列出可选方向(如 `select_direction.py --list`)
    2. **用 `AskUserQuestion` 与用户确认所选 slug**(呈现 目标 / baseline_group / access_level / 状态)
    3. 取该 slug 字段块(如 `--slug <选中>`),把 `direction`/`baseline_group`/`access_level` 粘进新 config 顶层
-      - slug 不在注册表 → 报错,先 propose-hypothesis / refine-direction + update-workflow 立项
+      - slug 不在注册表 → 报错,先经 PaperCompass 辩论 + /rf:import-direction + update-workflow 立项
    4. 公平性 lint(如 `check_configs.py`:同 baseline_group 内 data/eval/seed 一致)
 2. **对照设置(与用户确认后再执行)**:通过 config 的 `flags:` 块一键切换
    - baseline:官方未改的模型(`flags: {}`,所有自定义 flag 关闭)

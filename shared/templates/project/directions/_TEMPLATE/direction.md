@@ -1,13 +1,14 @@
-<!-- 骨架文件 | 模块:directions(discovery 关卡产出的落点) | init 实例化到 config §10 指定的方向文件目录
-     dossier 目录形态:docs/directions/<slug>/{direction.md, novelty.md, review.md, pilot.md, gates.jsonl}
-     调用方:propose-hypothesis(strategist)/ refine-direction 产出的「方向落地块」按本文件字段生成,
+<!-- 骨架文件 | 模块:directions(discovery 导入的落点) | init 实例化到 config §10 指定的方向文件目录
+     dossier 目录形态:docs/directions/<slug>/{direction.md, pilot.md, gates.jsonl}
+     调用方:import-direction(PaperCompass 会话导入,config §12)产出的「方向落地块」按本文件字段生成,
      update-workflow 据此写入文件;audit-results(auditor)按「子任务表/结果表/claims/状态」核查漂移;
-     check-novelty / reviewer 的关卡产出分别落 novelty.md / review.md,裁决行追加进 gates.jsonl。
+     导入裁决行(gate=papercompass)与 pilot 裁决行追加进 gates.jsonl。
      接口契约:字段名(slug/目标/拥有 flag/baseline_group/access_level/核心诊断/claims/子任务/结果/状态)
      与各 skill/agent 引用一致,不可改名;取值与说明按项目改。 -->
 ---
-status: seed   # 状态机:seed → surveyed → novelty-checked → piloted → reviewed → active → closed
+status: seed   # 状态机:seed → surveyed → piloted → active → closed
                # (closed 细分:published | falsified | superseded);与注册表行保持一致。
+               # 经 import-direction 导入的方向默认 surveyed(已过 PaperCompass 辩论与外部检索)。
                # 跳过某关(如 pilot)允许越级推进,但必须在 gates.jsonl 留 "verdict":"skip" 记录(含理由)。
 ---
 
@@ -30,10 +31,11 @@ status: seed   # 状态机:seed → surveyed → novelty-checked → piloted →
 |---|---|---|---|
 | <一句话定量主张> | `config_<slug>_<v>.yaml` | planned | |
 
-## 文献(Zotero;仅当启用 discovery,否则删除本节)
-- **Zotero 集合指针**:`<例:directions/<slug>(config §12.1 集合约定)>`
-- **关键引用 key 清单**:
-  | Zotero key | 引用(作者, 年份) | 角色(最接近工作 / 方法来源 / 对比基线) |
+## 文献与外部证据(仅当启用 discovery,否则删除本节)
+- **PaperCompass 会话指针**:`<例:reports/research-direction/<session-id>/(config §12.1 会话根目录);
+  external-evidence.md 的 source ledger 即本方向的外部证据台账>`
+- **关键引用清单**:
+  | 来源 id(DOI / arXiv id) | 引用(作者, 年份) | 角色(最接近工作 / 方法来源 / 对比基线) |
   |---|---|---|
   | | | |
 
@@ -49,12 +51,13 @@ status: seed   # 状态机:seed → surveyed → novelty-checked → piloted →
 
 ## 结论 / 论文落点
 <方向关闭或并入时填写:核心结论、进入论文哪一节;若证伪,提炼硬约束并回写教训库
-(撞车关闭的,条目类型「已被某论文做过」,附 Zotero key)>
+(撞车关闭的,条目类型「已被某论文做过」,附来源 id(DOI / arXiv id))>
 
 <!-- gates.jsonl schema(同目录 gates.jsonl,追加式关卡账本,一行一条裁决;不建实体模板文件):
-     每行:{"gate":"novelty|pilot|review","verdict":"pass|fail|skip","score":<数值或 null>,
+     每行:{"gate":"papercompass|pilot","verdict":"pass|fail|skip","score":<数值或 null>,
            "ts":"<ISO8601>","evidence_ptr":"<相对路径或 run id>","reason":"<跳过/失败理由>"}
      约定:verdict=skip 时 reason 必填(auto/loop 档跳关不允许静默,见 config §12.4);
-     score:novelty / review 填 0–10 总分,pilot 可为 null;
-     evidence_ptr 指向 novelty.md / review.md / pilot.md 或 tracking run id;
+     score:papercompass 填 null(其证据在会话目录内),pilot 可为 null;
+     evidence_ptr:papercompass 行指向 PaperCompass 会话目录(config §12.2),pilot 行指向
+     pilot.md 或 tracking run id;旧账本中的 novelty / review 行为历史遗留,读取时照常接受;
      写入经 update-workflow 或用户确认;test-workflow 的 ops 层断言本文件行行是合法 JSON。 -->

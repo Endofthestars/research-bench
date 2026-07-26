@@ -1,24 +1,31 @@
-<!-- 模块:discovery | 吸收段:§12 方向发现
-     依赖它的 skill/agent:check-novelty、reviewer;propose-hypothesis / refine-direction 的三关链路、
-     strategist 的文献证据基座(evidence-protocol.md 的 §12 条目)也读本段。
-     依赖模块:core 必需;directions 强烈建议(关卡产出的落点是方向 dossier);exec 可选(pilot 关卡)。
-     启用本模块 + directions 时,init 把方向骨架实例化为 dossier 目录形态(directions/_TEMPLATE/)。 -->
+<!-- 模块:discovery | 吸收段:§12 方向发现(外部 PaperCompass)与导入桥接
+     依赖它的 skill/agent:import-direction(把 PaperCompass 会话产物导入方向 dossier)。
+     依赖模块:core 必需;directions 必需(导入的落点是方向 dossier 与注册表)。
+     方向发现本身由外部插件 PaperCompass(hotspot-to-rq)承担:
+     /plugin marketplace add Endofthestars/PaperCompass && /plugin install hotspot-to-rq@personal。 -->
 
-## 12. 方向发现(check-novelty / reviewer / refine-direction 用)
+## 12. 方向发现(外部 PaperCompass)与导入桥接(import-direction 用)
 
-### 12.1 Zotero 文献库(MCP;引用验证的机械载体)
-- Zotero MCP 端点:`<例:cookjohn/zotero-mcp(.xpi,MCP server 内置于 Zotero);项目 .mcp.json 里登记的
-  server 名,如 zotero>`
-- 集合约定:`<例:directions/<slug>——每方向一个集合;查新/调研检出的文献按 DOI/arXiv id 导入对应集合,
-  导入成功即「已验证」(见 plugin references/novelty-protocol.md §2)>`
-- **未配置时的降级**:引用核验降级为 arXiv / CrossRef / Semantic Scholar 三层核验,验不过标
-  `[UNVERIFIED]`;对照表的 Zotero key 列改填「核验来源 + id」。
+### 12.1 PaperCompass 会话产物目录
+- 会话根目录:`<例:reports/research-direction/——hotspot-to-rq 的 session 目录约定
+  (每会话一个 <session-id>/ 子目录,含 session-state.json、rq-brief.md 等)>`
+- 可导入判据(**不可自动削弱**):`session-state.json` 满足 `schema_version: 1.3`(或校验器
+  接受的 legacy 1.1/1.2)、`status: COMPLETE`、`gate_receipts` 含 RQ `CONFIRM` receipt
+  (绑定 `selected_candidate_id` 与确认时展示的 RQ packet id);缺任一项即拒绝导入。
+- 可选强校验:本机能定位 hotspot-to-rq 安装目录时,导入前运行其
+  `scripts/validate_session.py <session-dir>` 通过后再导入;定位不到则降级为上行判据的结构检查。
 
-### 12.2 Codex 通道(跨模型交叉验证)
-- Codex MCP 调用方式:`<例:项目 .mcp.json 里登记的 codex server;工具名与参数按其文档,
-  主流程按固定问题清单(新颖吗/最接近工作/差异何在/评分 X/10)调用取回裁决,再交给 reviewer 合并>`
-- **未配置时的降级**:跨模型交叉验证降级为独立 `reviewer` agent 冷上下文审查
-  (同一问题清单,裁决注明「单签(降级)」)。
+### 12.2 导入映射约定
+- RQ 正文来源:`<例:rq-brief.md(用户 CONFIRM 后生成的最终 RQ)>`;支撑材料按需读
+  `decision-packet.md` / `candidate-directions.md` / `external-evidence.md`。
+- dossier 缺维补齐:PaperCompass 产物没有 flag / baseline_group / access_level 维度,
+  由 import-direction 在主流程逐维问答补齐(取值域见 §10),**不得代填**。
+- 关卡记录:导入成功后在方向 dossier 的 gates.jsonl 追加一行
+  `{"gate":"papercompass","verdict":"pass","score":null,"ts":"<ISO8601>",
+  "evidence_ptr":"<会话目录相对路径>","reason":""}`;evidence_ptr 指向的会话目录不得删改
+  (它是该方向进入注册表的审计凭证)。
+- 状态映射:导入的新方向 frontmatter `status` 默认 `surveyed`(经历过辩论与外部检索验证),
+  经用户确认可改;后续 pilot 关卡照常(见 §12.3)。
 
 ### 12.3 pilot 预算(env;由项目训练封装读取)
 - 预算 env 名:`<例:PILOT_MAX_HOURS=2 / MAX_TOTAL_GPU_HOURS=24>`——plugin 只带接口约定,
@@ -26,13 +33,9 @@
 - pilot 结果只进方向 dossier 的 pilot.md + gates.jsonl,**不进论文级消融表**;
   tracking 记录加 `pilot` 标记:`<例:MLflow tag stage=pilot>`,防止混入正式结果。
 
-### 12.4 查新参数(check-novelty / reviewer 用;判定流程见 plugin references/novelty-protocol.md)
-- 检索源清单:`<例:arXiv / Semantic Scholar / CrossRef + WebSearch>`
-- 近月窗口:`<例:6(强制检索近 N 个月 arXiv,拦未刊预印本)>`
-- 新颖性分级门槛:`<例:总分 ≥7/10 建议继续,4–6 谨慎,≤3 放弃>`
-- review 分数线:`<例:reviewer 评分 ≥8/10 过关卡 3(默认)>`
-- **保护条款(不可自动削弱)**:本节各阈值属于检查标准,修改必须显式说明并经用户确认,
+### 12.4 关卡规则
+- **保护条款(不可自动削弱)**:§12.1 的可导入判据属于检查标准,修改必须显式说明并经用户确认,
   任何 skill/agent 不得代改。
-- **关卡与档位正交**:三关制(证据够不够)与档位(每步谁确认)是两个轴——`auto` / `loop(n)` 档下
-  三关照过;跳过任一关卡必须在该方向 gates.jsonl 留 `"verdict":"skip"` 记录(含理由)
-  并计入下轮审计,不允许静默跳关。
+- **关卡与档位正交**:关卡制(证据够不够)与档位(每步谁确认)是两个轴——`auto` / `loop(n)` 档下
+  关卡照过;跳过任一关卡(如未经 PaperCompass 会话直接立项、跳过 pilot)必须在该方向 gates.jsonl
+  留 `"verdict":"skip"` 记录(含理由)并计入下轮审计,不允许静默跳关。

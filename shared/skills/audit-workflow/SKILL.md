@@ -32,7 +32,7 @@ description: 审计工作流配置、提示词和脚本的一致性。轻模式�
 
 ### 输出结构
 1. **Skills**:表格,列 名称 / 职责 / 是否 `disable-model-invocation`
-2. **服务(agents)**:五服务各自管什么、边界在哪(architect / operator / auditor / strategist / steward)
+2. **服务(agents)**:各服务各自管什么、边界在哪(architect / operator / auditor / steward)
 3. **Hooks / 保护机制**:guard hook 拦什么、settings 关键项
 4. **镜像分层**(docker 运行时档案;venv 档案改列 §5.3 环境定义):base → dev / run 的依赖关系与各自用途(据配置 §5.2)
 5. **实验流程**:[build-env → deploy-env(按档案适用)→] run-experiment(关键 op 经 operator)→ 跟踪 的链路

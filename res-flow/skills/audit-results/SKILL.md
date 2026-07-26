@@ -33,8 +33,9 @@ description: 根据实验计划核查当前结果完整性，标出缺失或不�
    auditor 自行按 `references/evidence-protocol.md` 读证据基座,不需要主流程代读文件。
 3. **转述报告**:现状总览 / 方向漂移 / 待办清单(按论文必要性降序)/ 可信度警告 / 执行路线建议。
    主对话只接收摘要，不重复返回文件内容。
-4. auditor 标注的「值得探索，交由 strategist 评估」条目 → 提示用户可接 `/rf:propose-hypothesis`
-   (并把本次报告一并带给它)。
+4. auditor 标注的「值得探索」条目 → 提示用户可带去 PaperCompass
+   (`/hotspot-to-rq:research-direction-debate`,连同本次报告作为输入证据)辩论,
+   确认 RQ 后经 `/rf:import-direction` 落档。
 
 ## 与 run-experiment 对接
 每张待办卡片的"补做方案"可**直接复制**进新 config YAML。
@@ -43,4 +44,4 @@ description: 根据实验计划核查当前结果完整性，标出缺失或不�
 ## 约束(与 auditor 一致,主流程也须尊重)
 - **只读、只报告**:不改任何源码、配置或 docs 文档;方向文件/注册表的回写走 `update-workflow`。
 - **不替用户决策**:哪些必须补、哪些可放弃由用户决定。
-- auditor 不提出新方向；主流程转述时也不补充方向建议，探索归 strategist。
+- auditor 不提出新方向；主流程转述时也不补充方向建议，探索归 PaperCompass 方向辩论。

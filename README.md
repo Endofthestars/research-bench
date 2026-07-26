@@ -7,10 +7,16 @@ research-bench 是面向模型架构研究的工作流套件,把研究方向判�
 `rf` 与 `ef` 是可安装的 Claude Code 插件,分别覆盖研究决策与实验落地;`remote-control` 不是插件,
 而是给自有服务器部署的 Web/API 服务,用于从浏览器安全触发和查看 Claude Code 会话。
 
+**方向发现由外部插件承担**:研究方向的发散、辩论、外部检索验证与 RQ 确认交给同作者的
+[PaperCompass](https://github.com/Endofthestars/PaperCompass)(`hotspot-to-rq` 插件,双运行时、
+带可审计状态机与 user gate);`rf` 通过 `import-direction` 桥接把确认后的会话导入为方向 dossier
+与注册表条目,再进入本套件的实验链路。
+
 | 插件 | 命名空间 | 负责什么 |
 |---|---|---|
-| `rf` | `/rf:<skill>` | Research Flow:架构分析、假设生成、方向管理、查新审计 |
+| `rf` | `/rf:<skill>` | Research Flow:架构分析、方向导入与管理、结果审计 |
 | `ef` | `/ef:<skill>` | Experiment Flow:环境构建部署、对照实验、工作流测试 |
+| `hotspot-to-rq`(外部) | `/hotspot-to-rq:<skill>` | 方向发现:热点→辩论→RQ 确认 / 实验去留评估(独立安装,见 §2) |
 
 两个插件共享同一份项目配置文件 `.claude/research-bench.config.md`(路径、执行环境、数据、指标、
 跟踪系统等项目专属信息都写在这里)。**建议两个都装**以获得完整工作流;只装一个也能独立工作,但会
@@ -23,7 +29,7 @@ research-bench 是面向模型架构研究的工作流套件,把研究方向判�
 ```
 L3 意图层  skills   —— 用户入口，负责交互、判断和委托
    │ 委托
-L2 服务层  agents   —— 六类服务承担分析、执行、验证、探索、审查和维护
+L2 服务层  agents   —— 四类服务承担分析、执行、验证和维护(方向探索与审查在外部 PaperCompass)
    │ 调用
 L1 驱动层  项目契约脚本 —— 固定子命令作为执行接口
    │ 保障
@@ -37,11 +43,13 @@ L0 机制层  hooks + config manifest —— 提供保护机制和机器可读�
 | `architect` | 分析源码结构、数据流、改造位置和权重兼容性 | 只读源码，可写分析文档 | project memory + 记忆规则 | `rf` |
 | `operator` | 按配置中的 ISA 映射执行关键操作并返回脱敏执行回执 | Bash / Read / Grep，无写工具 | 无记忆；执行发现写入回执 | `rf` + `ef`(两边都有) |
 | `auditor` | 审计实验计划与结果完整性，输出缺口和待办 | 只读，无 WebSearch | 无记忆 | `rf` |
-| `strategist` | 结合结果与文献提出假设和研究方向 | 只读 + WebSearch / WebFetch | 无记忆；教训库作为外部记忆 | `rf` |
-| `reviewer` | 以顶会审稿人立场攻击方向价值：新颖性交叉验证与评分、薄弱论点和实验设计建议 | 只读 + WebSearch / WebFetch，无写工具；Codex 裁决由主流程传入 | 无记忆；裁决由主流程代笔写入档案 | `rf` |
 | `steward` | 维护工作流配置、脚本和文档一致性 | 读写工作流脚手架 | project memory + 记忆规则 | `rf` + `ef`(两边都有) |
 
-单向数据流为 `auditor → strategist ← reviewer`：审计报告与审查裁决都可以作为策略分析输入，但 `auditor` 不提出新方向、`reviewer` 不重查完整性也不提新方向、`strategist` 不重新审计完整性。三者共同遵循 `references/evidence-protocol.md`；`reviewer` 与查新流程另遵 `references/novelty-protocol.md`(两份协议文档只在 `rf` 插件里),且能「否」不能「准」——裁决只以文本交回主流程，写入注册表和方向档案仍需用户确认。
+方向的发散、辩论与价值审查不在本仓库的服务里:它们由外部 PaperCompass 的多代理辩论完成(Mentor /
+Evidence Researcher / Devil's Advocate / Panel Judge 等角色,含外部检索验证与用户决策门)。`auditor`
+的审计报告可以作为 PaperCompass 辩论的输入证据(单向:本套件产出、辩论消费);辩论确认的 RQ 经
+`import-direction` 导入,写入注册表和方向档案仍需用户确认。`auditor` 遵循
+`references/evidence-protocol.md`(协议文档只在 `rf` 插件里),不提出新方向。
 
 ### ISA 操作集
 
@@ -63,6 +71,14 @@ marketplace，再分别安装需要的插件（推荐两个都装）：
 /plugin marketplace add Endofthestars/research-bench
 /plugin install rf@research-bench
 /plugin install ef@research-bench
+```
+
+若使用 `discovery` 模块(方向发现桥接),还需安装外部插件 PaperCompass(独立 marketplace,
+名为 `personal`):
+
+```text
+/plugin marketplace add Endofthestars/PaperCompass
+/plugin install hotspot-to-rq@personal
 ```
 
 更新插件：
@@ -149,7 +165,6 @@ claude --plugin-dir /绝对路径/research-bench/res-flow --plugin-dir /绝对�
 |---|---|---|
 | 架构分析 | `analyze-architecture` skill → `architect` agent | `rf` |
 | 安全修改架构或 loss | `modify-architecture` skill | `rf` |
-| 假设生成（无 tracking 时使用用户提供的证据） | `propose-hypothesis` skill → `strategist` agent | `rf` |
 | 源码写保护 | `guard-protected-write` hook | `rf` |
 
 需要填写配置 §1–§4：项目性质、源码布局、指标和提交规范。
@@ -182,11 +197,11 @@ claude --plugin-dir /绝对路径/research-bench/res-flow --plugin-dir /绝对�
 
 ### tracking：实验跟踪(`ef`)
 
-`tracking` 为实验记录、结果审计和假设生成提供定量证据来源。需要填写配置 §9。
+`tracking` 为实验记录和结果审计提供定量证据来源。需要填写配置 §9。
 
 ### directions：研究方向管理(`rf`)
 
-`directions` 提供方向模板、方向注册表、教训库和方向漂移核查。相关能力包括 `propose-hypothesis`、`refine-direction`、`audit-results`（均 `rf`）和 `run-experiment`（`ef`）的方向选择步骤。需要填写配置 §10。
+`directions` 提供方向模板、方向注册表、教训库和方向漂移核查。相关能力包括 `import-direction`、`audit-results`（均 `rf`）和 `run-experiment`（`ef`）的方向选择步骤。需要填写配置 §10。
 
 ### maintenance：工作流维护(`rf` + `ef` 共享)
 
@@ -198,13 +213,13 @@ claude --plugin-dir /绝对路径/research-bench/res-flow --plugin-dir /绝对�
 
 需要填写配置 §11。
 
-### discovery：方向发现(`rf`)
+### discovery：方向发现桥接(`rf` + 外部 PaperCompass)
 
-`discovery` 为方向进注册表前提供关卡链：查新拦截撞车、试点取实证信号、对抗审查攻击价值。当前提供 `check-novelty`（关卡 1，四阶段查新，流程见 `references/novelty-protocol.md`）与 `reviewer` 审查（关卡 3）；pilot（关卡 2）当前由人工判定，`survey-literature`、`close-direction` 属后续批次。关卡裁决写入方向 dossier 的 `gates.jsonl`；Zotero MCP（文献落库即验证）与 Codex MCP（由主流程调用后传入 reviewer 做跨模型交叉验证）作为外部依赖写入配置，未配置时均有降级路径。依赖 `core`，强烈建议搭配 `directions`。需要填写配置 §12。
+`discovery` 把方向发现交给外部插件 [PaperCompass](https://github.com/Endofthestars/PaperCompass) 的 `hotspot-to-rq`（论文热点扫描 → 多代理苏格拉底辩论 → 外部检索验证 → 用户确认 RQ,全程 schema 1.3 可审计状态机 + gate receipt），本模块只负责导入侧：`import-direction` 校验已确认的 PaperCompass 会话（`status: COMPLETE` + RQ `CONFIRM` receipt,fail-closed）,交互补齐 flag / baseline_group / access_level 等本套件维度,产出方向落地块经 `update-workflow` 落 dossier 并登记注册表,同时在 `gates.jsonl` 追加 `papercompass` 导入裁决行（`evidence_ptr` 指向会话目录,作为审计凭证不得删改）。pilot 关卡照旧（当前人工判定）。依赖 `core` 与 `directions`。需要填写配置 §12,并按 §2 安装 PaperCompass。
 
 ## 6. Skill 参考
 
-本节为两个插件全部 skill 的规范说明。两个插件共提供 15 个 skill，其中 5 个（`init`、`config`、`settings`、`audit-workflow`、`update-workflow`）在 `rf`、`ef` 中各存在一份功能等价的副本。
+本节为两个插件全部 skill 的规范说明。两个插件共提供 13 个 skill，其中 5 个（`init`、`config`、`settings`、`audit-workflow`、`update-workflow`）在 `rf`、`ef` 中各存在一份功能等价的副本。
 
 每个 skill 同时附带一份同名的 `commands/<skill>.md` 薄壳,与 skill 共用 `插件名:skill 名` 的调用名——功能一致,仅为保证各版本 Claude Code 下斜杠补全均可用。
 
@@ -219,9 +234,7 @@ claude --plugin-dir /绝对路径/research-bench/res-flow --plugin-dir /绝对�
 | `settings` | rf、ef | — | — | 主流程（多轮交互） |
 | `analyze-architecture` | rf | core | — | 委托 `architect` |
 | `modify-architecture` | rf | core | exec | 主流程；smoke 测试委托 `operator` |
-| `propose-hypothesis` | rf | core | tracking、directions | 委托 `strategist` |
-| `refine-direction` | rf | core、directions | — | 主流程（多轮交互） |
-| `check-novelty` | rf | core、discovery | directions、maintenance | 主流程；交叉验证委托 `reviewer` |
+| `import-direction` | rf | core、directions、discovery | — | 主流程（校验 + 逐维问答） |
 | `audit-results` | rf | tracking | directions | 委托 `auditor` |
 | `run-experiment` | ef | exec | data、tracking、directions | 主流程；关键操作委托 `operator` |
 | `build-env` | ef | exec（docker 运行时） | — | 委托 `operator`；仅限手动触发 |
@@ -296,35 +309,21 @@ claude --plugin-dir /绝对路径/research-bench/res-flow --plugin-dir /绝对�
 
 **流程要求**：改动前须经 `analyze-architecture` 确认改动点与权重兼容性影响，并执行一次 smoke 测试作为对照基线。启用 `exec` 模块时，smoke 测试委托 `operator` 执行；未启用时提示用户自行验证前向与反向传播。
 
-#### `propose-hypothesis` — 研究假设生成
+#### `import-direction` — PaperCompass 方向导入
 
-**功能**：将发散性探索委托给 `strategist` 服务执行，综合实验结果与文献，产出结构化的「假设卡片」。
+**功能**：把一个**已确认**的 PaperCompass（`hotspot-to-rq`）方向会话导入为本项目的方向 dossier 与注册表条目。方向的发散、辩论、外部检索验证与 RQ 确认都在 PaperCompass 侧完成；本 skill 只做导入桥接。
 
-**模块降级行为**：启用 `tracking` 时，定量证据取自实验跟踪系统，且建议先执行 `/rf:audit-results` 以提供缺口清单作为输入；未启用时以用户提供的数据为准。启用 `directions` 时，先与教训库比对并附带「方向落地块」；未启用时仅产出假设卡片。
+**校验（fail-closed，判据见配置 §12.1）**：`session-state.json` 须满足 `schema_version: 1.3`（或 legacy 1.1/1.2）、`status: COMPLETE`、`gate_receipts` 含绑定候选与 RQ packet 的 `CONFIRM` receipt，且 `rq-brief.md` 存在；任一不满足即拒绝导入。能定位 hotspot-to-rq 安装目录时先跑其 `validate_session.py` 强校验。
 
-**定位**：与 `refine-direction` 构成互补关系——本 skill 负责发散生成候选方向，`refine-direction` 负责单一方向的收敛细化。
+**缺维补齐**：PaperCompass 产物没有 flag / baseline_group / access_level 维度，在主流程逐维问答补齐（含注册表 slug 冲突与教训库比对），不得代填。
 
-#### `refine-direction` — 研究方向细化
-
-**功能**：以单个种子想法（或 `propose-hypothesis` 产出中选定的一张卡片）为输入，在主流程中通过多轮交互逐维收敛，最终产出一个以 slug 标识的正式方向（包含核心诊断、flag 定义与对照组设计）及可交付 `update-workflow` 写入的「方向落地块」。
-
-**执行方式**：不委托任何服务，全程在主流程中进行；每轮聚焦一个待定维度，提供候选选项与推荐，经用户确认后进入下一维度。
-
-**约束**：只读、仅产出文本，不修改任何代码或文档；文件写入统一经由 `update-workflow` 完成。
-
-#### `check-novelty` — 新颖性验证（方向关卡 1）
-
-**功能**：对单个候选方向执行四阶段查新：核心主张提取、多源检索、跨模型交叉验证、分级判定，产出新颖性档案（方向 dossier 中的 `novelty.md`）与关卡记录。
-
-**规范依据**：流程、反幻觉规则与判定标准以 `res-flow/references/novelty-protocol.md` 为唯一依据，skill 本身仅负责编排。交叉验证阶段委托 `reviewer` 服务执行，可接入 Codex MCP 进行跨模型验证。
-
-**适用场景**：候选方向进入注册表前的撞车拦截；为已有方向档案补充新颖性记录。
+**产出**：方向落地块（默认 `status: surveyed`）+ gates.jsonl 的 `papercompass` 导入裁决行（`evidence_ptr` 指向会话目录），经 `update-workflow` 落盘登记。`evaluate` 类会话不在本 skill 范围。
 
 #### `audit-results` — 实验结果审计
 
 **功能**：将结果核查任务委托给 `auditor` 服务（只读、无状态）执行，依据实验计划从完整性、方向漂移、可信度、论文必要性四个维度核对现有结果，输出结构化的「待办实验清单」，标注缺失实验及不可信实验（如随机种子数量不足、未从 smoke 规模升级至全量、OOD 评估未执行等情形）。
 
-**适用场景**：一批实验完成后的缺口盘点；论文实验章节撰写前的完备性检查。审计报告同时作为 `propose-hypothesis` 的推荐输入。
+**适用场景**：一批实验完成后的缺口盘点；论文实验章节撰写前的完备性检查。审计报告同时可作为 PaperCompass 方向辩论（DISCOVER / EVALUATE 模式）的输入证据。
 
 ### 6.4 Experiment Flow 专属 skill（`ef`）
 
@@ -370,16 +369,12 @@ research-bench/                           (仓库根 = research-bench / rb 品�
 │   ├── agents/
 │   │   ├── architect.md
 │   │   ├── auditor.md
-│   │   ├── strategist.md
-│   │   ├── reviewer.md
 │   │   ├── operator.md           # 与 ef 共享,供 modify-architecture 的可选 smoke test 委托
 │   │   └── steward.md            # 与 ef 共享,供 update-workflow 委托
 │   ├── skills/
 │   │   ├── analyze-architecture/
 │   │   ├── modify-architecture/
-│   │   ├── propose-hypothesis/
-│   │   ├── refine-direction/
-│   │   ├── check-novelty/
+│   │   ├── import-direction/     # PaperCompass 方向会话导入桥接(方向发现在外部 PaperCompass)
 │   │   ├── audit-results/
 │   │   ├── init/                 # 与 ef 共享,完整复制,自引用改写为 /rf:
 │   │   ├── config/                # 同上
@@ -392,8 +387,7 @@ research-bench/                           (仓库根 = research-bench / rb 品�
 │   │   ├── session-init-check.sh  # 与 ef 共享(幂等,双装时重复触发可接受)
 │   │   └── guard-protected-write.sh  # 仅 rf:保护 SOURCE_DIR 写入
 │   ├── references/
-│   │   ├── evidence-protocol.md
-│   │   └── novelty-protocol.md
+│   │   └── evidence-protocol.md
 │   └── templates/                 # 与 ef 内容相同的完整复制(init 需要全部 7 个模块模板)
 │       ├── config/{00-core,10-exec,20-data,30-tracking,40-directions,50-maintenance,60-discovery}.md
 │       ├── config/ops-presets/
@@ -445,6 +439,7 @@ research-bench/                           (仓库根 = research-bench / rb 品�
 - **共享内容的维护方式**：共享的 skill/agent/模板/hook 以顶层 `shared/` 为唯一事实来源（`{{P}}` 占位符代表插件前缀），由 `scripts/sync-shared.sh` 渲染成 `res-flow/`、`exp-flow/` 内的真实文件副本（公开分发的插件仓库不适合依赖符号链接）。**改共享内容只改 `shared/`，改完运行同步脚本**；插件目录里的副本是生成物，直接手改会在下次同步时被覆盖。`scripts/sync-shared.sh --check` 可校验两侧是否漂移。
 - **平台要求**：hook 依赖 bash。Windows 环境建议使用 WSL 或 Git Bash。
 - **配置提交策略**：项目配置可能包含内网路径、端点和执行句柄。公开仓库不应提交包含敏感信息的项目配置。
+- **方向发现的外部依赖**：`discovery` 模块依赖外部插件 PaperCompass（`hotspot-to-rq`，独立仓库与 marketplace，许可含 CC BY-NC 内容，不并入本仓库）。未安装 PaperCompass 时 `import-direction` 无输入可导，方向立项退化为手工编辑 dossier + 注册表（须在 gates.jsonl 留 `"verdict":"skip"` 记录）;本仓库不再内置查新与对抗审查能力。
 
 ## 9. 许可证
 
@@ -456,5 +451,5 @@ MIT，见 [LICENSE](LICENSE)。本插件只包含 Claude Code 工作流脚手架
 - **机器可读与人可读分离**：hook 需要读取的值放在 frontmatter manifest，其余说明放在正文配置段。
 - **意图与执行分离**：skill 负责交互和委托，关键操作通过 `operator` 按 ISA 执行。
 - **模块化启用**：基础能力来自 `core`，执行、数据、跟踪、方向、维护和方向发现能力按需启用。
-- **职责边界清晰**：分析、执行、审计、策略、审查和维护分别由不同 agent 承担。
+- **职责边界清晰**：分析、执行、审计和维护分别由不同 agent 承担；方向探索与价值审查交给外部 PaperCompass,本套件只做可审计的导入。
 - **保护机制不可自动削弱**：修改保护机制、检查标准或权限配置时必须显式说明并获得用户确认。

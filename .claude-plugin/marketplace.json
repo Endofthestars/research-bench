@@ -10,13 +10,13 @@
     {
       "name": "rf",
       "source": "./res-flow",
-      "version": "0.1.1",
-      "description": "Research Flow 插件,用于架构分析、假设形成、方向管理、查新审计与结果解读。"
+      "version": "0.2.0",
+      "description": "Research Flow 插件,用于架构分析、方向导入与管理、结果审计;方向发现由外部插件 PaperCompass 承担。"
     },
     {
       "name": "ef",
       "source": "./exp-flow",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "description": "Experiment Flow 插件,用于环境构建部署、受控训练启动、对照实验执行与工作流回归验证。"
     }
   ]

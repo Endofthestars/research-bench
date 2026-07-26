@@ -16,16 +16,17 @@ description: 初始化或调整项目的 research-bench 配置。流程包括本
 
 | 模块 | 解锁什么 | config 段 |
 |---|---|---|
-| `core`(必装) | analyze/modify-architecture、architect、strategist(降级态)、源码写保护 | §1–4 |
+| `core`(必装) | analyze/modify-architecture、architect、源码写保护 | §1–4 |
 | `exec` | run-experiment、operator、guard-train-channel 保护机制、ops 映射表;build-env(docker 运行时)、deploy-env(remote-docker) | §5–7 |
 | `data` | run-experiment 的 pull-data、deploy-env 预下载权重 | §8 |
-| `tracking` | run-experiment 记录、audit-results(auditor)、propose-hypothesis 的定量证据源 | §9 |
-| `directions` | 方向注册表:propose-hypothesis / refine-direction / audit-results / run-experiment 选方向 | §10 |
+| `tracking` | run-experiment 记录、audit-results(auditor)的定量证据源 | §9 |
+| `directions` | 方向注册表:import-direction 落档、audit-results / run-experiment 选方向 | §10 |
 | `maintenance` | audit/update/test-workflow、steward | §11 |
-| `discovery` | 方向发现三关:check-novelty 查新、reviewer 对抗审查;Zotero / Codex MCP 接入与降级(survey-literature / close-direction 属后续批次) | §12 |
+| `discovery` | 方向发现桥接:外部 PaperCompass(hotspot-to-rq)会话经 import-direction 导入为方向 dossier;pilot 预算约定 | §12 |
 
-**discovery 的依赖**:`core` 必需;`directions` 强烈建议(关卡产出的落点是方向 dossier);
-`exec` 可选(pilot 关卡,当前批次人工判)。
+**discovery 的依赖**:`core`、`directions` 必需(导入的落点是方向 dossier 与注册表);
+`exec` 可选(pilot 关卡,当前批次人工判)。方向发现本身由外部插件 PaperCompass 承担
+(`/plugin marketplace add Endofthestars/PaperCompass` + `/plugin install hotspot-to-rq@personal`)。
 
 **exec 的执行档案(exec-profile)**:选了 exec 还要**两问定档**(步骤 4)——
 位置(local | remote)× 运行时(docker | venv)= `remote-docker` / `remote-venv` /
@@ -53,7 +54,8 @@ description: 初始化或调整项目的 research-bench 配置。流程包括本
    | tracking 端点候选 | `.env` 与环境变量中的 `*_TRACKING_URI` 类;依赖文件中的跟踪工具名 | 步骤 7(不连网验证) |
    - 无候选或扫描失败 → 该问退回开放提问,静默降级、不报错不阻塞。
 3. **选模块**:先用 `AskUserQuestion` 给**三个场景预设**(按"处在研究哪个阶段"提问,选完可微调):
-   - **找方向包**:`core + directions + discovery`(无 exec,pilot 关卡降级人工判)
+   - **找方向包**:`core + directions + discovery`(无 exec,pilot 关卡降级人工判;
+     方向发现在外部 PaperCompass 完成,经 import-direction 导入落档)
    - **执行包**:`core + exec + data + tracking`
    - **全家桶**:全部模块
    - 自定义:直接进下面的逐模块勾选
@@ -82,7 +84,7 @@ description: 初始化或调整项目的 research-bench 配置。流程包括本
 6. **实例化项目工作区骨架**(来自 `${CLAUDE_PLUGIN_ROOT}/templates/project/`,**已存在的文件不覆盖**):
    | 骨架 | 何时装 | 目标路径(约定,可在问答中改) |
    |---|---|---|
-   | `directions/_TEMPLATE/`(dossier 目录:direction.md / novelty.md / review.md / pilot.md;gates.jsonl 无实体模板,schema 见 direction.md 末尾注释) | 选了 directions | `docs/directions/_TEMPLATE/` |
+   | `directions/_TEMPLATE/`(dossier 目录:direction.md / pilot.md;gates.jsonl 无实体模板,schema 见 direction.md 末尾注释) | 选了 directions | `docs/directions/_TEMPLATE/` |
    | `RESEARCH_ROADMAP.md` | 选了 directions | `docs/RESEARCH_ROADMAP.md` |
    | `workflow-checklist.md` | 选了 maintenance | `docs/workflow-checklist.md` |
    | `scripts/test-workflow.sh` | 选了 maintenance 或 exec | `scripts/test-workflow.sh`(加执行位) |

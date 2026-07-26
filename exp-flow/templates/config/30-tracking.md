@@ -1,7 +1,7 @@
 <!-- 模块:tracking | 吸收段:§9 实验跟踪
-     依赖它的 skill/agent:run-experiment 的记录步骤、audit-results(auditor)、propose-hypothesis(strategist)。 -->
+     依赖它的 skill/agent:run-experiment 的记录步骤、audit-results(auditor)。 -->
 
-## 9. 实验跟踪(run-experiment / auditor / strategist 用)
+## 9. 实验跟踪(run-experiment / auditor 用)
 - 工具:`<例:MLflow>`
 - 写入/tracking 端点:`<例:内网 IP http://10.0.0.10:58383(走内网快通道,artifact 上传快)>`
 - 人工查看地址:`<例:公网 https://mlflow.example.internal>`

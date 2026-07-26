@@ -1,9 +1,13 @@
 # 重构提案:方向优先(direction-first)
 
-> 状态:**提案,待逐条确认**。整合 2026-07 对同类项目的调研
+> 状态:**已被 0.2.0 取代,仅作历史记录**。本提案催生的 discovery 模块(check-novelty /
+> reviewer / novelty-protocol / Zotero・Codex MCP)曾在 0.1.x 落地,0.2.0 起整体移除:
+> 方向发现改由外部插件 PaperCompass(hotspot-to-rq)承担,rf 只保留 `import-direction`
+> 导入桥接(见 CHANGELOG 0.2.0 与 README §5 discovery)。下文内容不再反映现状。
+>
+> 原状态:提案,待逐条确认。整合 2026-07 对同类项目的调研
 > (ARIS / vibe-science / claude-scholar / autoresearch-claude-code / Zotero MCP 生态),
 > 在不推翻 v0.4 四层模型与 DESIGN.md v2 已确认决策的前提下,围绕新的目标重排优先级。
-> 经用户确认后,「已确认」条目并入 DESIGN.md,本文件归档。
 
 ---
 

@@ -17,8 +17,8 @@ tools: Read, Write, Edit, Bash, Glob, Grep
    保证斜杠补全)+ 部分 skill 委托同名或对应 agent。增/删/改名 skill 时三处必须同步。
 3. **插件特有文件**(不在 shared/,可直接改):`hooks/hooks.json`、`res-flow/hooks/guard-protected-write.sh`、
    `exp-flow/hooks/guard-train-channel.sh`、各自的 `.claude-plugin/plugin.json`、rf 特有的
-   skills/agents/references(analyze-architecture、modify-architecture、propose-hypothesis、
-   refine-direction、check-novelty、audit-results 及 architect/auditor/strategist/reviewer)、
+   skills/agents/references(analyze-architecture、modify-architecture、audit-results、
+   import-direction 及 architect/auditor)、
    ef 特有的 skills(build-env、deploy-env、run-experiment、test-workflow)。
 4. **配置契约**:两插件共用项目侧 `.claude/research-bench.config.md`(frontmatter manifest + § 编号分段)。
    改动涉及 config 结构时,templates/config/*.md、init/config/update-workflow skill、hook 脚本要一起核对。

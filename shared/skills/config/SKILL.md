@@ -61,7 +61,7 @@ description: 项目配置管理入口。支持查看 manifest 和占位统计、
   (替换 `__PLUGIN_ROOT__`,加执行位);directions / maintenance 骨架同 init 的骨架表
   (directions 的方向模板为 `_TEMPLATE/` dossier 目录形态)。
 - `modules` 取值(与 manifest 注释一致):core / exec / data / tracking / directions /
-  maintenance / discovery(discovery 吸收 §12,依赖 core、强烈建议搭配 directions)。
+  maintenance / discovery(discovery 吸收 §12 PaperCompass 导入桥接,依赖 core 与 directions)。
 - 键值对已提供则写入,未提供的值均保留 `<占位>`;`modules` 未给 → 只装 core;含 `exec` 但未给
   `exec-profile` → 停止要求补上(guard 的默认通道模式依赖它,不代选)。
 - 已有 config 时拒绝(避免覆盖),提示走 init 的增删模块模式。

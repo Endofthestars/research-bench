@@ -1,5 +1,39 @@
 # Changelog
 
+## rf 0.2.0 / ef 0.2.0(未发布)
+
+### BREAKING:方向发现改由外部 PaperCompass 承担
+
+方向的发散、辩论、查新验证与 RQ 确认整体移交同作者的独立插件
+[PaperCompass](https://github.com/Endofthestars/PaperCompass)(`hotspot-to-rq`,
+论文热点 → 多代理苏格拉底辩论 → 外部检索验证 → user gate 确认,schema 1.3 可审计状态机);
+`rf` 保留架构侧与审计侧能力,新增导入桥接。
+
+### 移除(rf)
+- skill/command:`propose-hypothesis`、`refine-direction`、`check-novelty`(职责由 PaperCompass
+  的 DISCOVER / REFINE / RQ-only 模式覆盖,后者另提供 rf 此前没有的 EVALUATE 实验去留评估)。
+- agent:`strategist`、`reviewer`(发散探索与对抗审查在 PaperCompass 辩论角色中完成)。
+- `references/novelty-protocol.md`;方向 dossier 模板中的 `novelty.md`、`review.md`
+  (dossier 收敛为 direction.md + pilot.md + gates.jsonl;旧账本中的 novelty/review 行仍可读)。
+- Zotero MCP / Codex MCP 外部依赖(原 §12 查新链路专用)。
+
+### 新增(rf)
+- **`import-direction` skill/command**:唯一的方向立项入口——校验已确认的 PaperCompass 会话
+  (`schema_version` 1.3、`status: COMPLETE`、RQ `CONFIRM` receipt,fail-closed,可选调用其
+  `validate_session.py` 强校验),交互补齐 flag / baseline_group / access_level 并做注册表冲突
+  与教训库比对,产出方向落地块经 `update-workflow` 落 dossier + 登记注册表,同时在 gates.jsonl
+  追加 `{"gate":"papercompass",...}` 导入裁决行(evidence_ptr 指向会话目录,审计凭证不得删改)。
+
+### 变更
+- **discovery 模块重定义**(shared 模板 §12):从"check-novelty / reviewer 三关链"改为
+  "外部 PaperCompass 方向发现 + import-direction 导入桥接";依赖由 core 改为 core + directions;
+  pilot 关卡与预算约定保留。「找方向包」预设含义不变(core+directions+discovery),
+  但方向发现需另装 PaperCompass(README §2 有安装指引)。
+- direction.md 模板状态机简化为 `seed → surveyed → piloted → active → closed`;
+  导入方向默认 `surveyed`。「文献(Zotero)」节改为「文献与外部证据(PaperCompass 会话指针)」。
+- evidence-protocol 收敛为 auditor 专用;文献维度优先级改引 PaperCompass source ledger。
+- README / init / config / 各模板中的相应引用同步更新;skill 总数 15 → 13。
+
 ## rf 0.1.1 / ef 0.1.1(未发布)
 
 ### 新增

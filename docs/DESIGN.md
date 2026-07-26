@@ -65,7 +65,7 @@ v0.4.0 时形成的四层模型（意图/服务/驱动/机制）仍是流水线�
 |---|---|---|
 | 执行序列（同步→装包→smoke→启动） | `operator` 服务 + 七 op ISA + ops 按档案预设 + 租约互斥 + 脱敏回执 | 断点恢复执行（状态文件驱动） |
 | setup 向导（§4 问题 1） | `init`（预扫描/两问定档/装配/契约探测）+ `config init` 非交互 | 驱动脚本生成 |
-| 调研/分析组件 | `architect`（架构）、`auditor`（完整性）、`strategist`（假设），auditor→strategist 单向流 | 编排层将它们组织成一轮流程 |
+| 调研/分析组件 | `architect`（架构）、`auditor`（完整性）;~~`strategist`（假设）~~ 0.2.0 起假设/方向探索移交外部 PaperCompass,经 `import-direction` 导入 | 编排层将它们组织成一轮流程 |
 | 安全模型(§3.4) | `guard-train-channel`（受控通道,随 exec-profile）+ `guard-protected-write`（源码/保护机制写→ask） | gated/semi 档的人工确认用 ask 原语即可,无新机制 |
 | 看护(§3.2) | 租约文件已标识「在执行实验」,可作探针的锚点之一 | 探针/看门狗/唤醒全部 |
 | 状态可恢复(§3.5) | config manifest 是静态事实来源 | `pipelines/<slug>/run-<n>/` 动态状态文件全部 |
