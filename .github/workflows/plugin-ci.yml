@@ -1,0 +1,95 @@
+name: Plugin CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: shared 漂移 / manifest / hooks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: shared/ 漂移校验
+        run: bash scripts/sync-shared.sh --check
+
+      - name: manifest JSON 与版本一致性
+        run: |
+          python3 - << 'EOF'
+          import json, sys
+
+          errors = []
+          mp = json.load(open(".claude-plugin/marketplace.json"))
+          plugins = {p["name"]: p for p in mp["plugins"]}
+          for name, src in [("rf", "res-flow"), ("ef", "exp-flow")]:
+              pj = json.load(open(f"{src}/.claude-plugin/plugin.json"))
+              if name not in plugins:
+                  errors.append(f"marketplace.json 缺少插件 {name}")
+                  continue
+              if plugins[name]["source"] != f"./{src}":
+                  errors.append(f"{name} source 应为 ./{src},实际 {plugins[name]['source']}")
+              if plugins[name]["version"] != pj["version"]:
+                  errors.append(f"{name} 版本不一致:marketplace={plugins[name]['version']} plugin.json={pj['version']}")
+              if pj["name"] != name:
+                  errors.append(f"{src}/plugin.json name 应为 {name},实际 {pj['name']}")
+          for p in ["res-flow/hooks/hooks.json", "exp-flow/hooks/hooks.json"]:
+              json.load(open(p))
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+          print("manifest OK")
+          EOF
+
+      - name: skill / command 三件套对应
+        run: |
+          set -euo pipefail
+          for d in res-flow exp-flow; do
+            diff <(ls "$d/skills") <(ls "$d/commands" | sed 's/\.md$//') \
+              || { echo "$d 的 skills/ 与 commands/ 不一一对应"; exit 1; }
+          done
+          echo "三件套 OK"
+
+      - name: hook 脚本语法与静态检查
+        run: |
+          set -euo pipefail
+          for f in res-flow/hooks/*.sh exp-flow/hooks/*.sh shared/hooks/*.sh scripts/*.sh; do
+            bash -n "$f"
+          done
+          # 只拦 error 级问题;风格类警告不阻断
+          shellcheck -S error res-flow/hooks/*.sh exp-flow/hooks/*.sh shared/hooks/*.sh scripts/*.sh
+          echo "hooks OK"
+
+  claude:
+    name: claude plugin validate --strict
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Install Claude Code
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash -s 2.1.220
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Record Claude Code version
+        run: claude --version
+
+      - name: Validate plugins and marketplace
+        run: |
+          claude plugin validate res-flow --strict
+          claude plugin validate exp-flow --strict
+          claude plugin validate . --strict
