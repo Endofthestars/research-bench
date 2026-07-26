@@ -5,11 +5,14 @@ description: 分析模型网络结构、数据流、可改造位置和预训练�
 
 # 架构分析（委托 architect）
 
+> **宿主兼容（必读）**：开始前读取 `../../references/host-compatibility.md`；委托 `architect` 时
+> 按该协议选择子代理或主流程回退。
+
 将分析任务委托给 **architect 服务**（只读、隔离上下文），按固定流程产出可复用结论。
 
 > **所属模块**:core;必需 `core`;可选 无。**执行方式**:委托 `architect` 服务。
 > **开场三步**:① 读项目 `.claude/research-bench.config.md` 顶部 frontmatter manifest,确认 `modules`;
-> ② 无 config → 停止,提示先运行 `/rf:init` 初始化;
+> ② 无 config → 停止,提示先运行 `rf:init` 初始化(Claude Code 中为 `/rf:init`);
 > ③ `core` 必在(init 强制),确认后读 §2–3(`SOURCE_DIR`、关键源文件、预训练权重名、指标、架构地图文档)取值。
 
 ## 流程

@@ -16,6 +16,7 @@ tools: Read, Grep, Glob, Bash
 3. **版本一致性**:比对以下各处版本号是否一致:
    - `.claude-plugin/marketplace.json` 中 rf、ef 的 `version`
    - `res-flow/.claude-plugin/plugin.json`、`exp-flow/.claude-plugin/plugin.json`
+   - `res-flow/.codex-plugin/plugin.json`、`exp-flow/.codex-plugin/plugin.json`
    - `CHANGELOG.md` 最新条目标题
    - README 中出现的版本号(如有)
 4. **文档-实现对齐**:
@@ -25,6 +26,8 @@ tools: Read, Grep, Glob, Bash
    - `docs/DESIGN.md` 的"现状标注"是否与当前结构冲突(仅报告明显过期处,不逐句核对)。
 5. **交叉引用**:skill/agent/template 正文里引用的文件路径(如 `references/*.md`、
    `templates/...`、`scripts/...`)是否真实存在。
+6. **双宿主校验**:两个 Codex manifest 通过 plugin validator;所有公开 skill 引用 host compatibility;
+   无 Claude 专属工具或根路径硬依赖;`.agents/plugins/marketplace.json` 的 rf/ef source 指向真实插件目录。
 
 ## 输出格式
 

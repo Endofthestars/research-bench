@@ -16,7 +16,8 @@ exec-profile: <remote-docker|remote-venv|local-docker|local-venv>   # 执行档�
 
 # 研究工作流配置(项目专属事实来源)
 
-> 这是 **research-bench(rf + ef 插件)** 的项目配置,由 `/rf:init` 或 `/ef:init` 按选中模块装配生成。
+> 这是 **research-bench(rf + ef 插件)** 的项目配置,由 `rf:init` 或 `ef:init` 按选中模块装配生成
+> (Claude Code 中调用名带前导 `/`)。
 > plugin 里的 skill/agent 只写通用方法论,所有项目专属的**主机、路径、端点、文件名、指标名**都在这里填。
 > 换项目只改这一份;增删模块用 init,不手工拼段。
 >

@@ -4,8 +4,10 @@ research-bench 是面向模型架构研究的工作流套件,把研究方向判�
 触发组织成一套可复现、可维护的流程。仓库现在由三部分组成:`rf`(Research Flow,研究流程插件)、
 `ef`(Experiment Flow,实验流程插件)和 `remote-control`(可选的自建远程触发服务)。
 
-`rf` 与 `ef` 是可安装的 Claude Code 插件,分别覆盖研究决策与实验落地;`remote-control` 不是插件,
-而是给自有服务器部署的 Web/API 服务,用于从浏览器安全触发和查看 Claude Code 会话。
+`rf` 与 `ef` 是可安装的插件,**同时支持 Claude Code 与 Codex CLI 两种运行时**(双 manifest:
+`.claude-plugin/` + `.codex-plugin/`,共享同一套 skill;宿主差异由各 skill 开场引用的
+`references/host-compatibility.md` 兼容协议吸收),分别覆盖研究决策与实验落地;`remote-control`
+不是插件,而是给自有服务器部署的 Web/API 服务,用于从浏览器安全触发和查看 Claude Code 会话。
 
 **方向发现由外部插件承担**:研究方向的发散、辩论、外部检索验证与 RQ 确认交给同作者的
 [PaperCompass](https://github.com/Endofthestars/PaperCompass)(`hotspot-to-rq` 插件,双运行时、
@@ -62,7 +64,7 @@ Evidence Researcher / Devil's Advocate / Panel Judge 等角色,含外部检索�
 
 ## 2. 安装
 
-### 从 GitHub 安装
+### 从 GitHub 安装(Claude Code)
 
 仓库包含 `.claude-plugin/marketplace.json`，列出 `rf`、`ef` 两个插件。先添加这个仓库作为
 marketplace，再分别安装需要的插件（推荐两个都装）：
@@ -72,6 +74,20 @@ marketplace，再分别安装需要的插件（推荐两个都装）：
 /plugin install rf@research-bench
 /plugin install ef@research-bench
 ```
+
+### 从 GitHub 安装(Codex CLI)
+
+Codex 侧 marketplace 是 `.agents/plugins/marketplace.json`(同名 `research-bench`):
+
+```bash
+codex plugin marketplace add Endofthestars/research-bench
+codex plugin add rf@research-bench
+codex plugin add ef@research-bench
+```
+
+更新时执行 `codex plugin marketplace upgrade research-bench` 后重新 `codex plugin add`;
+安装或更新后**新建一个 Codex 任务**,旧任务不会热加载新技能。Codex 中调用 skill 用
+"`使用 rf:init 初始化研究工作流`"这类点名方式(无前导 `/`)。
 
 若使用 `discovery` 模块(方向发现桥接),还需安装外部插件 PaperCompass(独立 marketplace,
 名为 `personal`):
@@ -363,9 +379,12 @@ claude --plugin-dir /绝对路径/research-bench/res-flow --plugin-dir /绝对�
 ```text
 research-bench/                           (仓库根 = research-bench / rb 品牌)
 ├── .claude-plugin/
-│   └── marketplace.json          # 列出 rf、ef 两个插件
-├── res-flow/                            # Research Flow 插件,命名空间 /rf:<skill>
+│   └── marketplace.json          # Claude Code marketplace:列出 rf、ef 两个插件
+├── .agents/plugins/
+│   └── marketplace.json          # Codex marketplace(同名 research-bench,同两个插件)
+├── res-flow/                            # Research Flow 插件,命名空间 /rf:<skill>(Codex 中 rf:<skill>)
 │   ├── .claude-plugin/plugin.json
+│   ├── .codex-plugin/plugin.json  # Codex manifest,版本与 Claude 侧保持一致
 │   ├── agents/
 │   │   ├── architect.md
 │   │   ├── auditor.md
@@ -387,19 +406,21 @@ research-bench/                           (仓库根 = research-bench / rb 品�
 │   │   ├── session-init-check.sh  # 与 ef 共享(幂等,双装时重复触发可接受)
 │   │   └── guard-protected-write.sh  # 仅 rf:保护 SOURCE_DIR 写入
 │   ├── references/
-│   │   └── evidence-protocol.md
+│   │   ├── evidence-protocol.md
+│   │   └── host-compatibility.md  # Claude/Codex 宿主兼容协议(与 ef 共享)
 │   └── templates/                 # 与 ef 内容相同的完整复制(init 需要全部 7 个模块模板)
 │       ├── config/{00-core,10-exec,20-data,30-tracking,40-directions,50-maintenance,60-discovery}.md
 │       ├── config/ops-presets/
 │       └── project/{RESEARCH_ROADMAP.md, workflow-checklist.md, directions/_TEMPLATE/, scripts/}
-├── exp-flow/                            # Experiment Flow 插件,命名空间 /ef:<skill>
+├── exp-flow/                            # Experiment Flow 插件,命名空间 /ef:<skill>(Codex 中 ef:<skill>)
 │   ├── .claude-plugin/plugin.json
+│   ├── .codex-plugin/plugin.json
 │   ├── agents/
 │   │   ├── operator.md            # 与 rf 共享
 │   │   └── steward.md             # 与 rf 共享
 │   ├── skills/
-│   │   ├── build-env/
-│   │   ├── deploy-env/
+│   │   ├── build-env/             # 内含 agents/openai.yaml(Codex 显式触发策略)
+│   │   ├── deploy-env/            # 同上
 │   │   ├── run-experiment/
 │   │   ├── test-workflow/
 │   │   ├── init/                  # 与 rf 共享,完整复制,自引用改写为 /ef:
@@ -434,6 +455,7 @@ research-bench/                           (仓库根 = research-bench / rb 品�
 
 - **模型策略**：所有 agent 默认继承主会话模型，不在 frontmatter 中声明 `model`。如需固定模型，可在对应 agent frontmatter 中添加 `model` 字段。
 - **写保护边界**：`guard-protected-write` 只覆盖 Claude Code 的 `Edit`、`Write`、`MultiEdit` 工具写入，且**只在 `rf` 插件里**。只装 `ef`、不装 `rf` 时，源码写保护不生效——这是拆分后接受的缺口，正常使用预期两个插件一起装。同理 `guard-train-channel` 只在 `ef` 里，只装 `rf` 时训练启动通道保护不生效。通过 Bash 间接写入仍依赖 Claude Code 权限模式和用户确认。
+- **Codex 宿主的保护边界**：Codex 插件不加载 Claude hooks。`references/host-compatibility.md` 要求 Codex 主流程在每次写源码 / 改 settings / 执行训练特征命令前做同规则的**模型级预检**,但这不等价于系统级 hook 强制——任何 skill 不得宣称 Codex 已获得 hook 级保证。`build-env` / `deploy-env` 的"仅显式触发"在 Claude 侧靠正文约束,在 Codex 侧由 `agents/openai.yaml` 的 `allow_implicit_invocation: false` 承担。
 - **共享 skill 的分叉**：`init`/`config`/`update-workflow`/`audit-workflow` 在 `rf`、`ef` 里各有一份完整复制，功能等价，但文字里的自引用前缀分别是 `/rf:` 和 `/ef:`——这是有意为之的分叉，不是不一致；两个插件都装时，同名 skill 会在两个命名空间下各出现一次，属预期行为。
 - **重复触发**：两个插件都装时，`session-init-check`（SessionStart）会各自触发一次，多打印一行提示；该 hook 只读、无副作用，重复触发是可接受的噪音。
 - **共享内容的维护方式**：共享的 skill/agent/模板/hook 以顶层 `shared/` 为唯一事实来源（`{{P}}` 占位符代表插件前缀），由 `scripts/sync-shared.sh` 渲染成 `res-flow/`、`exp-flow/` 内的真实文件副本（公开分发的插件仓库不适合依赖符号链接）。**改共享内容只改 `shared/`，改完运行同步脚本**；插件目录里的副本是生成物，直接手改会在下次同步时被覆盖。`scripts/sync-shared.sh --check` 可校验两侧是否漂移。

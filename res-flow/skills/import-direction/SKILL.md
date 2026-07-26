@@ -5,6 +5,9 @@ description: 将 PaperCompass(hotspot-to-rq)已确认的研究方向会话导入
 
 # 导入 PaperCompass 方向(会话产物 → 方向 dossier)
 
+> **宿主兼容（必读）**：开始前读取 `../../references/host-compatibility.md`，先解析
+> `<PLUGIN_ROOT>`，再按当前宿主选择提问方式；校验与缺维补齐的确认要求不因宿主而降低。
+
 **定位:** 方向发现由外部插件 PaperCompass(`hotspot-to-rq`)承担——热点扫描、多代理辩论、外部检索验证、
 RQ 确认都在那边完成;本 skill 是唯一的导入桥接:把一个**已确认**的 PaperCompass 会话转换为本项目的
 方向 dossier + 注册表行,使 `run-experiment` 可按 slug 选它。
@@ -13,7 +16,7 @@ RQ 确认都在那边完成;本 skill 是唯一的导入桥接:把一个**已确
 > **所属模块**:discovery;必需 `core`、`directions`、`discovery`;可选 无。
 > **执行方式**:主流程执行(校验 + 逐维问答,不委托服务)。
 > **开场三步**:① 读项目 `.claude/research-bench.config.md` 顶部 frontmatter manifest,确认 `modules`;
-> ② 无 config → 停止,提示先运行 `/rf:init` 初始化;
+> ② 无 config → 停止,提示先运行 `rf:init` 初始化(Claude Code 中为 `/rf:init`);
 > ③ `modules` 不含 `directions` 或 `discovery` → 停止,提示先用 init 启用。
 > 确认后读 §10(方向注册表、教训库、slug 约定、方向轴取值)、§12(会话根目录、可导入判据、导入映射约定)、
 > §2–3(架构地图文档、指标;用于核心诊断锚定)。下文用 `<占位>` 指代这些值。
@@ -48,7 +51,7 @@ RQ 确认都在那边完成;本 skill 是唯一的导入桥接:把一个**已确
 - **教训库比对**:RQ 触及教训库硬约束时当场提示用户——要么避开,要么显式论证为何能突破,
   否则不继续。
 
-## 缺维补齐(逐维问答,每维一轮,用 AskUserQuestion 给选项 + 推荐)
+## 缺维补齐(逐维问答,每维一轮,用宿主提问机制给选项 + 推荐)
 
 PaperCompass 产物没有以下维度,须在主流程逐维确认(**不得代填**,见 config §12.2):
 1. **slug** —— 从 RQ 提炼 kebab 候选;贯穿 config 名 / tracking tag / commit 前缀 / 文件名。
@@ -60,7 +63,7 @@ PaperCompass 产物没有以下维度,须在主流程逐维确认(**不得代填
 
 ## 产出:方向落地块(校验+补齐完成后产 1 份)
 
-**字段与格式以 `${CLAUDE_PLUGIN_ROOT}/templates/project/directions/_TEMPLATE/direction.md` 为唯一模板**:
+**字段与格式以 `<PLUGIN_ROOT>/templates/project/directions/_TEMPLATE/direction.md` 为唯一模板**:
 按模板字段逐项填出——frontmatter `status`(默认 `surveyed`,见 config §12.2,经用户确认可改)、
 注册表行、「文献与外部证据」节(PaperCompass 会话指针 + 关键引用)、首批子任务表——并附带一行
 gates.jsonl 导入记录(格式见 config §12.2,`evidence_ptr` 指向会话目录)。
@@ -68,7 +71,7 @@ gates.jsonl 导入记录(格式见 config §12.2,`evidence_ptr` 指向会话目�
 
 ## 与上下游对接
 ```
-[PaperCompass /hotspot-to-rq:research-direction-debate 辩论 → 用户 CONFIRM RQ]
+[PaperCompass hotspot-to-rq:research-direction-debate 辩论 → 用户 CONFIRM RQ]
    → import-direction(本 skill:校验会话 → 冲突检查 → 缺维补齐)→ 方向落地块
    → update-workflow(落方向 dossier + 登记注册表 + gates.jsonl)
    → [modify-architecture(若需改源码)]

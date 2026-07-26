@@ -25,7 +25,7 @@ jobs:
       - name: shared/ 漂移校验
         run: bash scripts/sync-shared.sh --check
 
-      - name: manifest JSON 与版本一致性
+      - name: manifest JSON 与版本一致性(双运行时)
         run: |
           python3 - << 'EOF'
           import json, sys
@@ -33,8 +33,11 @@ jobs:
           errors = []
           mp = json.load(open(".claude-plugin/marketplace.json"))
           plugins = {p["name"]: p for p in mp["plugins"]}
+          cx = json.load(open(".agents/plugins/marketplace.json"))
+          cx_plugins = {p["name"]: p for p in cx["plugins"]}
           for name, src in [("rf", "res-flow"), ("ef", "exp-flow")]:
               pj = json.load(open(f"{src}/.claude-plugin/plugin.json"))
+              cj = json.load(open(f"{src}/.codex-plugin/plugin.json"))
               if name not in plugins:
                   errors.append(f"marketplace.json 缺少插件 {name}")
                   continue
@@ -44,12 +47,21 @@ jobs:
                   errors.append(f"{name} 版本不一致:marketplace={plugins[name]['version']} plugin.json={pj['version']}")
               if pj["name"] != name:
                   errors.append(f"{src}/plugin.json name 应为 {name},实际 {pj['name']}")
+              # Codex 侧:基础版本必须与 Claude 侧一致(允许 +codex.<ts> cachebuster 后缀)
+              if cj["name"] != name:
+                  errors.append(f"{src}/.codex-plugin name 应为 {name},实际 {cj['name']}")
+              if cj["version"].split("+")[0] != pj["version"]:
+                  errors.append(f"{name} Codex 版本不一致:claude={pj['version']} codex={cj['version']}")
+              if name not in cx_plugins:
+                  errors.append(f".agents marketplace 缺少插件 {name}")
+              elif cx_plugins[name]["source"]["path"] != f"./{src}":
+                  errors.append(f"{name} Codex source path 应为 ./{src}")
           for p in ["res-flow/hooks/hooks.json", "exp-flow/hooks/hooks.json"]:
               json.load(open(p))
           if errors:
               print("\n".join(errors))
               sys.exit(1)
-          print("manifest OK")
+          print("manifest OK(Claude + Codex)")
           EOF
 
       - name: skill / command 三件套对应
@@ -70,6 +82,45 @@ jobs:
           # 只拦 error 级问题;风格类警告不阻断
           shellcheck -S error res-flow/hooks/*.sh exp-flow/hooks/*.sh shared/hooks/*.sh scripts/*.sh
           echo "hooks OK"
+
+  codex:
+    name: Codex plugin validator(pinned)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Check out pinned Codex validators
+        uses: actions/checkout@v5
+        with:
+          repository: openai/codex
+          ref: 61a44880a85d2fd0d8770908dea5733495e571c8
+          path: .ci/openai-codex
+          persist-credentials: false
+          sparse-checkout: |
+            codex-rs/skills/src/assets/samples/plugin-creator
+            codex-rs/skills/src/assets/samples/skill-creator
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install validator dependencies
+        run: python -m pip install --disable-pip-version-check PyYAML==6.0.2
+
+      - name: Validate plugins and skills
+        run: |
+          set -euo pipefail
+          V=.ci/openai-codex/codex-rs/skills/src/assets/samples
+          python "$V/plugin-creator/scripts/validate_plugin.py" res-flow
+          python "$V/plugin-creator/scripts/validate_plugin.py" exp-flow
+          for s in res-flow/skills/*/ exp-flow/skills/*/; do
+            python "$V/skill-creator/scripts/quick_validate.py" "$s"
+          done
+          echo "Codex 校验通过"
 
   claude:
     name: claude plugin validate --strict

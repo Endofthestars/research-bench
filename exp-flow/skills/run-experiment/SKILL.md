@@ -5,12 +5,15 @@ description: 按执行档案(exec-profile)执行训练实验，包含 baseline �
 
 # 执行实验（可复现、可对照；关键操作委托 operator）
 
+> **宿主兼容（必读）**：开始前读取 `../../references/host-compatibility.md`；委托 `operator` 时
+> 按该协议选择子代理或主流程回退，Codex 下每条 shell 命令先做 train-channel 预检。
+
 > **所属模块**:exec;必需 `exec`;可选 `data`(pull-data 步骤)、`tracking`(记录步骤)、
 > `directions`(选方向步骤)。**执行方式**:交互判断主流程执行;关键 op 序列委托 `operator` 服务;
 > 轻 op(status / collect)主流程直接执行。
 > **开场三步**:① 读项目 `.claude/research-bench.config.md` 顶部 frontmatter manifest,
 > 确认 `modules` 与 `exec-profile`(执行档案:remote-docker / remote-venv / local-docker / local-venv);
-> ② 无 config → 停止,提示先运行 `/ef:init` 初始化;
+> ② 无 config → 停止,提示先运行 `ef:init` 初始化(Claude Code 中为 `/ef:init`);
 > ③ `modules` 不含 `exec` → 停止,提示先用 init 启用该模块;可选模块缺哪个就跳对应步骤,
 > 跳过可选步骤时需说明原因，例如："未启用 X 模块，跳过 Y"。
 > 确认后按启用模块读 §5(执行环境:§5.0 档案与工作目录,及本档案适用的小节)、§6(实验脚手架)、
@@ -30,9 +33,10 @@ description: 按执行档案(exec-profile)执行训练实验，包含 baseline �
 1. **选择方向(slug,交互式)**(仅当启用 `directions`,见配置 §10;未启用则说明
    "未启用 directions 模块,跳过选方向,config 不带方向轴字段"):
    1. 列出可选方向(如 `select_direction.py --list`)
-   2. **用 `AskUserQuestion` 与用户确认所选 slug**(呈现 目标 / baseline_group / access_level / 状态)
+   2. **用宿主提问机制与用户确认所选 slug**(呈现 目标 / baseline_group / access_level / 状态)
    3. 取该 slug 字段块(如 `--slug <选中>`),把 `direction`/`baseline_group`/`access_level` 粘进新 config 顶层
-      - slug 不在注册表 → 报错,先经 PaperCompass 辩论 + /rf:import-direction + update-workflow 立项
+      - slug 不在注册表 → 报错,先经 PaperCompass 辩论 + `rf:import-direction` + update-workflow 立项
+        (Claude Code 中调用名带前导 `/`)
    4. 公平性 lint(如 `check_configs.py`:同 baseline_group 内 data/eval/seed 一致)
 2. **对照设置(与用户确认后再执行)**:通过 config 的 `flags:` 块一键切换
    - baseline:官方未改的模型(`flags: {}`,所有自定义 flag 关闭)
@@ -40,14 +44,10 @@ description: 按执行档案(exec-profile)执行训练实验，包含 baseline �
    - 两者用**同数据、同划分、同 seed、同指标**;实验 config 写好后向用户复述一遍对照设计再往下走
 
 ### 二、委托 operator:关键 op 序列(一次性)
-用 `Agent` 工具拉起 `operator` 服务,**把整段 op 序列 + 本次实验上下文一次传入**:
-```
-Agent(subagent_type="operator", description="run-experiment 关键 op 序列",
-      prompt="执行 op 序列:sync-code → install-editable →(启用 data 时)pull-data →
-              smoke → launch <exp>。实验 config:experiments/<exp>.yaml;
-              涉及的源码/外层 git hash 主流程已求值如下:<hash>(注入方式见 config §5/§9)。
-              按 config §7.2 映射执行、验证各 op 后置条件、遵 §7.3 租约互斥,回传回执。")
-```
+按兼容协议加载 `../../agents/operator.md`,**把整段 op 序列 + 本次实验上下文一次传入**:
+`执行 op 序列:sync-code → install-editable → (启用 data 时)pull-data → smoke → launch <exp>；
+实验 config:experiments/<exp>.yaml；源码/外层 git hash:<hash>(注入方式见 config §5/§9)；
+按 config §7.2 映射执行、验证各 op 后置条件、遵 §7.3 租约互斥并回传回执。`
 - 源码有改动才需要 install-editable;没改动可让 operator 跳过(在 prompt 里说明)。
 - **local 档案下的 sync-code**:ops 表标「不适用」,由 operator 自然跳过并在回执注明
   "该 op 于当前档案不适用"——序列照传不用改,不算失败。
@@ -83,7 +83,7 @@ Agent(subagent_type="operator", description="run-experiment 关键 op 序列",
 - checkpoint:best + last 必存;关键 epoch 节制存;中间不全存
 
 ## 约束
-- **训练必须走受控启动通道**(guard hook 会拦直接启动,见配置 §7.1):远程句柄 exec / ssh /
+- **训练必须走受控启动通道**(Claude hook 或 Codex 主流程预检会阻止直接启动,见配置 §7.1):远程句柄 exec / ssh /
   docker exec / `scripts/run.sh`,由执行档案决定——不得绕开通道直接执行训练
 - **关键 op 不得绕过 operator**:主流程不直接执行 sync-code/install-editable/pull-data/smoke/launch
 - 正式训练必须后台执行（`-d` 或 nohup + 日志文件），不得以前台方式阻塞；执行全量训练前先执行 smoke test

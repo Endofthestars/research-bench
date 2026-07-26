@@ -5,6 +5,9 @@ description: 审计工作流配置、提示词和脚本的一致性。轻模式�
 
 # 审计工作流（只读快照 / 清单核对）
 
+> **宿主兼容（必读）**：开始前读取 `../../references/host-compatibility.md`；报告保护机制时必须区分
+> Claude Code 的 hook 强制拦截与 Codex 的模型级预检。
+
 两种模式，开场按用户意图选择；无法判断时先询问一次：
 - **轻模式(快照)**：只读当前工作流结构，不做清单核对和一致性判断。
 - **清单模式(核对)**：按**唯一标准**（配置 §11 指定的工作流检查清单，如 `docs/workflow-checklist.md`）
@@ -15,7 +18,7 @@ description: 审计工作流配置、提示词和脚本的一致性。轻模式�
 > 可选 其余模块(轻模式展示内容按 manifest 裁剪,未启用模块对应的节直接省略并注明"未启用")。
 > **执行方式**:主流程执行(只读)。
 > **开场三步**:① 读项目 `.claude/research-bench.config.md` 顶部 frontmatter manifest,确认 `modules`;
-> ② 无 config → 停止,提示先运行 `/ef:init` 初始化;
+> ② 无 config → 停止,提示先运行 `ef:init` 初始化(Claude Code 中为 `/ef:init`);
 > ③ `modules` 不含 `maintenance` → 停止,提示先用 init 启用该模块(它会实例化检查清单骨架)。
 > 确认后读 §11(检查清单路径、脚手架范围);轻模式再按启用模块读 §5(执行环境)、§9(跟踪)。
 
@@ -33,7 +36,7 @@ description: 审计工作流配置、提示词和脚本的一致性。轻模式�
 ### 输出结构
 1. **Skills**:表格,列 名称 / 职责 / 是否 `disable-model-invocation`
 2. **服务(agents)**:各服务各自管什么、边界在哪(architect / operator / auditor / steward)
-3. **Hooks / 保护机制**:guard hook 拦什么、settings 关键项
+3. **Hooks / 保护机制**:Claude guard hook 拦什么、Codex 对应预检规则、settings 关键项
 4. **镜像分层**(docker 运行时档案;venv 档案改列 §5.3 环境定义):base → dev / run 的依赖关系与各自用途(据配置 §5.2)
 5. **实验流程**:[build-env → deploy-env(按档案适用)→] run-experiment(关键 op 经 operator)→ 跟踪 的链路
 6. **关键路径与句柄**:执行档案(exec-profile)、执行句柄(remote 档案)、工作目录、权重路径、数据集挂载、跟踪写入端点与查看地址(据配置 §5/§8/§9)

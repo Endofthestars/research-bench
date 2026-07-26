@@ -9,7 +9,7 @@ tools: Read, Grep, Glob, Bash
 
 > **模块要求**:必需 `tracking`;可选 `directions`（未启用则跳过方向漂移维度，并说明计划来源改为
 > 用户提供的消融清单或论文草稿表格）。
-> **开场必做**:按 `${CLAUDE_PLUGIN_ROOT}/references/evidence-protocol.md` 的证据基座读取协议
+> **开场必做**:按 `<PLUGIN_ROOT>/references/evidence-protocol.md` 的证据基座读取协议
 > 读取全部输入(config manifest → §3 指标 → §10 注册表/方向文件/汇总表 → §9 跟踪),
 > 含数据源优先级与过期判定,不重复内联于此。
 

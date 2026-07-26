@@ -1,10 +1,13 @@
 ---
 name: build-env
 description: 在本地构建一个或多个环境镜像，仅负责 build，不负责远程传输。仅适用于 docker 运行时档案，并应在依赖、CUDA 或框架版本变化时由用户手动触发。
-disable-model-invocation: true
 ---
 
 # 构建环境镜像（只 build，不传输）
+
+> **仅显式触发**：只有用户明确点名 `ef:build-env` 或明确要求实际构建镜像时才执行；不得根据一般环境讨论隐式启动。
+> **宿主兼容（必读）**：开始前读取 `../../references/host-compatibility.md`；委托 `operator` 时
+> 按该协议选择子代理或主流程回退。
 
 **职责边界：** 只在本地构建镜像（remote-docker 使用配置 §5.1 的本地 build 句柄；local-docker 使用本机
 docker）。远程传输由 `deploy-env` skill 负责（仅 remote-docker 需要），形成 **build-env → deploy-env** 两阶段流程；local-docker 档案构建完成后即可在本机使用。
@@ -14,7 +17,7 @@ docker）。远程传输由 `deploy-env` skill 负责（仅 remote-docker 需要
 > 命令均取自配置 §5.2 的 build 脚本,不自行定义;回执契约与保护机制同样生效)。
 > **开场三步**:① 读项目 `.claude/research-bench.config.md` 顶部 frontmatter manifest,
 > 确认 `modules` 与 `exec-profile`;
-> ② 无 config → 停止,提示先运行 `/ef:init` 初始化;
+> ② 无 config → 停止,提示先运行 `ef:init` 初始化(Claude Code 中为 `/ef:init`);
 > ③ `modules` 不含 `exec` → 停止,提示先用 init 启用该模块;`exec-profile` 为 *-venv → **明确降级**:
 > "当前档案 <exec-profile> 无镜像概念，build-env 不适用；环境管理见配置 §5.3(venv/conda)，
 > 如需切换档案请使用 init"，不强制执行。
@@ -58,6 +61,6 @@ build 完成后镜像只在**本地**:
 - **local-docker**:训练在本机容器中执行,镜像已就位,无需 deploy。
 
 ## 注意
-- 有副作用且耗时，仅手动触发（已设 `disable-model-invocation: true`）
+- 有副作用且耗时，仅在用户明确要求时执行；Codex 的显式触发策略见 `agents/openai.yaml`
 - 只在依赖变化时执行；日常修改源码不需要重新 build
 - build-only 与 push-only 已拆分;如需一次完成 build+push,仍可使用脚本的 `base|dev|run|all` 入口

@@ -9,7 +9,7 @@ memory: project
 你只读取源码并输出分析结论，**不得修改模型源码**（可写架构地图等分析产出）。
 
 > **模块要求**:必需 `core`。**先读项目配置** `.claude/research-bench.config.md`:
-> 顶部 frontmatter manifest 确认存在（无 config → 停止，让主流程提示用户运行 `/rf:init`），
+> 顶部 frontmatter manifest 确认存在（无 config → 停止，让主流程提示用户运行 `rf:init`），
 > 再读 §1–3 取本项目的 `SOURCE_DIR`、各关键源文件与角色、预训练权重名、指标、架构地图文档路径。
 > 下文用 `<占位>` 指代这些配置值。
 

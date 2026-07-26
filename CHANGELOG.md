@@ -2,6 +2,25 @@
 
 ## rf 0.2.0 / ef 0.2.0(未发布)
 
+### 新增:Claude Code / Codex 双运行时支持(单分支)
+
+采纳 dual-host-plugin 分支(commit 0b0c2bb)的全部宿主兼容内容,但**不搬目录**——
+插件仍在 `res-flow/`、`exp-flow/`,在 main 单分支上双运行时并存(布局与 PaperCompass 一致):
+
+- **双 manifest**:`res-flow/.codex-plugin/plugin.json`、`exp-flow/.codex-plugin/plugin.json`
+  (版本与 Claude 侧一致);Codex marketplace `.agents/plugins/marketplace.json`
+  (同名 research-bench,source 指向 ./res-flow、./exp-flow)。
+- **宿主兼容协议** `shared/references/host-compatibility.md`(渲染进两插件 references/):
+  平台中性调用名、`<PLUGIN_ROOT>` 解析、提问机制降级、子代理缺席时主流程按 agent 定义执行、
+  Codex 下保护机制降级为模型级预检(明确不等价于 hook 强制)。
+- **全部公开 skill 宿主中性化**:开场引用兼容协议;`AskUserQuestion` → 宿主提问机制、
+  `Agent(...)` 委托 → 按兼容协议加载 agents/*.md、`${CLAUDE_PLUGIN_ROOT}` → `<PLUGIN_ROOT>`、
+  `/rf:` `/ef:` → 平台中性名(Claude Code 中加前导 /)。
+- **build-env / deploy-env**:frontmatter 移除 `disable-model-invocation`(Codex 校验器不识别),
+  改由正文"仅显式触发"约束 + `agents/openai.yaml` 的 `allow_implicit_invocation: false` 双轨承担。
+- README 安装节新增 Codex 指引;`.claude/` 开发工具(plugin-dev / consistency-auditor /
+  add-capability / release)补双宿主检查项;dual-host-plugin 分支随之废弃删除。
+
 ### BREAKING:方向发现改由外部 PaperCompass 承担
 
 方向的发散、辩论、查新验证与 RQ 确认整体移交同作者的独立插件

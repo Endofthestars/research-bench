@@ -5,13 +5,16 @@ description: 安全修改模型网络架构或 loss 源码。适用于实现 dec
 
 # 修改架构（安全流程）
 
+> **宿主兼容（必读）**：开始前读取 `../../references/host-compatibility.md`；Codex 下每次源码写入
+> 都先执行该协议的 protected-write 预检。
+
 修改对象是配置 §2 `SOURCE_DIR` 下的模型源码。所有改动必须满足可控、可回滚、可对照和可复现。
 
 > **所属模块**:core;必需 `core`;可选 `exec`(未启用则「改动后」第 2 步的 smoke test
 > 无执行环境可执行时，提示用户自行验证前向/反向，其余要求不变）。**执行方式**:主流程执行
 > (源码修改的判断与应用都留在主流程;若启用 exec,smoke 是关键 op,委托 `operator` 服务执行)。
 > **开场三步**:① 读项目 `.claude/research-bench.config.md` 顶部 frontmatter manifest,确认 `modules`;
-> ② 无 config → 停止,提示先运行 `/rf:init` 初始化;
+> ② 无 config → 停止,提示先运行 `rf:init` 初始化(Claude Code 中为 `/rf:init`);
 > ③ 确认后读 §1–2(硬约束、`SOURCE_DIR`、关键源文件、预训练权重名、两层 git)与 §4(提交规范)取值。
 
 ## 改动前
@@ -34,5 +37,5 @@ description: 安全修改模型网络架构或 loss 源码。适用于实现 dec
 
 ## 约束
 - 改 backbone(配置 §2 标「高危」的文件)前必须显式评估权重兼容性,默认避免
-- 训练验证不绕开受控启动通道(走 run-experiment;guard hook 会拦直接启动,见配置 §7)
+- 训练验证不绕开受控启动通道(走 run-experiment;Claude hook 或 Codex 主流程预检会阻止直接启动,见配置 §7)
 - 不绕过 flag 直接改默认行为(会破坏 baseline 对照)
