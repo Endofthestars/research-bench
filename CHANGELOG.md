@@ -91,6 +91,10 @@
 ## Unreleased
 
 ### 新增
+- **remote-control v2(流式/续聊/推送/权限中继,P0–P3)**:从 remote-control-v2 分支择取并入
+  (原 commit ac1c52b;该分支的 pf/ARS fork 部分未并入)。新增 `server/approvals.py`(权限确认
+  中继)与 `server/push.py`(Web Push 通知,依赖 pywebpush),runner/store/auth/config 与 Web 面板
+  相应升级,部署材料与 SECURITY.md 同步;设计文档见 docs/PROPOSAL-remote-control-v2.md。
 - **remote-control**:新增可选的自建远程触发/监控服务,包含 FastAPI 后端、静态 Web/PWA 面板、
   systemd/Caddy/Docker 部署材料和安全说明。它不是 Claude Code 插件,而是 research-bench 的远程
   操作配套服务。
