@@ -10,8 +10,10 @@
 - 会话根目录:`<例:reports/research-direction/——hotspot-to-rq 的 session 目录约定
   (每会话一个 <session-id>/ 子目录,含 session-state.json、rq-brief.md 等)>`
 - 可导入判据(**不可自动削弱**):`session-state.json` 满足 `schema_version: 1.3`(或校验器
-  接受的 legacy 1.1/1.2)、`status: COMPLETE`、`gate_receipts` 含 RQ `CONFIRM` receipt
-  (绑定 `selected_candidate_id` 与确认时展示的 RQ packet id);缺任一项即拒绝导入。
+  接受的 legacy 1.1/1.2)、`status: COMPLETE`、`mode` ∈ discover|refine|rq-only,且
+  `gate_receipts` 含形如 `{"gate":"RQ_CONFIRMATION","action":"CONFIRM",
+  "values":[<候选 id>, <RQ packet id>]}` 的 receipt、其 `values[0]` 等于顶层
+  `selected_candidate_id`;缺任一项即拒绝导入。
 - 可选强校验:本机能定位 hotspot-to-rq 安装目录时,导入前运行其
   `scripts/validate_session.py <session-dir>` 通过后再导入;定位不到则降级为上行判据的结构检查。
 

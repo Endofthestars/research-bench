@@ -1,6 +1,6 @@
 # Changelog
 
-## rf 0.2.0 / ef 0.2.0(未发布)
+## rf 0.2.0 / ef 0.2.0(2026-07-26)
 
 ### 新增:Claude Code / Codex 双运行时支持(单分支)
 
@@ -53,7 +53,7 @@
 - evidence-protocol 收敛为 auditor 专用;文献维度优先级改引 PaperCompass source ledger。
 - README / init / config / 各模板中的相应引用同步更新;skill 总数 15 → 13。
 
-## rf 0.1.1 / ef 0.1.1(未发布)
+## rf 0.1.1 / ef 0.1.1(未单独发布,内容随 0.2.0 一并发布)
 
 ### 新增
 - **`settings` 交互式设置面板(rf、ef 共享 skill)**:体验对标 Claude Code 内置 `/config`——

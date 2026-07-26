@@ -33,10 +33,13 @@ RQ 确认都在那边完成;本 skill 是唯一的导入桥接:把一个**已确
 按序核验 `session-state.json`,任一不满足 → 停止并说明缺什么,**不产出落地块**:
 1. `schema_version` 为 `1.3`(或 1.1 / 1.2 legacy);
 2. `status` 为 `COMPLETE`;
-3. `gate_receipts` 含 RQ `CONFIRM` receipt,且绑定 `selected_candidate_id` 与确认时展示的 RQ packet id;
+3. `gate_receipts` 含 `{"gate":"RQ_CONFIRMATION","action":"CONFIRM","values":[<候选 id>, <RQ packet id>]}`
+   形态的 receipt,且其 `values[0]` 等于顶层 `selected_candidate_id`;
 4. `rq-brief.md` 存在(用户确认后才会生成)。
 可选强校验:能定位 hotspot-to-rq 安装目录时,先跑其 `scripts/validate_session.py <会话目录>`,
 非零退出即拒绝;定位不到则降级为上述结构检查(说明一句"降级为结构检查")。
+强校验只有真实走完协议的会话能通过(状态机每次转移都与 control-input 快照逐字节绑定),
+手工拼装的"会话"必被拒——这是审计凭证不可伪造的设计意图,不得为通过校验而绕开。
 
 ## 素材读取(只读会话目录)
 
